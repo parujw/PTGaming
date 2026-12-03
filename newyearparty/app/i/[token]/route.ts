@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { db, memberByToken } from "@/lib/db";
 import { setMemberCookie } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -10,8 +10,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
   const url = new URL("/", req.url);
   if (!/^[A-Za-z0-9_-]{10,40}$/.test(token)) return NextResponse.redirect(url);
   try {
-    const sql = await db();
-    const [m] = await sql<{ id: string }[]>`select id from members where token = ${token}`;
+    const fs = await db();
+    const m = await memberByToken(fs, token);
     if (!m) {
       url.searchParams.set("e", "link");
       return NextResponse.redirect(url);

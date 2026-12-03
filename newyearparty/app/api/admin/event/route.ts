@@ -1,4 +1,4 @@
-import { audit, db, getEvent } from "@/lib/db";
+import { audit, db, getEvent, now } from "@/lib/db";
 import { body, HttpError, imageUrl, json, route, str } from "@/lib/http";
 import { requireAdmin } from "@/lib/admin";
 import type { EventSettings } from "@/lib/seed";
@@ -10,8 +10,8 @@ const ACTS = ["costume", "lucky", "games", "gift"] as const;
 export const PUT = route(async (req: Request) => {
   await requireAdmin();
   const b = await body<Partial<EventSettings>>(req);
-  const sql = await db();
-  const cur = await getEvent(sql);
+  const fs = await db();
+  const cur = await getEvent(fs);
   const next: EventSettings = { ...cur };
   if (b.dateText !== undefined) next.dateText = str(b.dateText, 120);
   if (b.venue !== undefined) next.venue = str(b.venue, 200);
@@ -55,8 +55,7 @@ export const PUT = route(async (req: Request) => {
     }
     next.images = imgs;
   }
-  await sql`insert into settings (key, value, updated_at) values ('event', ${sql.json(next as never)}, now())
-    on conflict (key) do update set value = excluded.value, updated_at = now()`;
-  await audit(sql, "admin", "event_edit", { fields: Object.keys(b) });
+  await fs.doc("meta/event").set({ value: next, updated_at: now() });
+  await audit(fs, "admin", "event_edit", { fields: Object.keys(b) });
   return json({ ok: true, event: next });
 });

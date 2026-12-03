@@ -19,9 +19,10 @@ export function route<A extends unknown[]>(fn: (...args: A) => Promise<Response>
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message }, e.status);
       if (e instanceof ConfigError) return json({ error: "ระบบยังตั้งค่าไม่ครบ: " + e.message }, 503);
-      const pg = e as { code?: string; constraint_name?: string };
-      if (pg.code === "23505") return json({ error: "ข้อมูลซ้ำกับที่มีอยู่แล้ว" }, 409);
-      if (pg.code === "23503") return json({ error: "ข้อมูลนี้ถูกใช้อยู่ในผลจับฉลาก ลบไม่ได้" }, 409);
+      const fe = e as { code?: number | string };
+      // Firestore: 6 ALREADY_EXISTS (a unique doc was created twice), 10 ABORTED (transaction contention)
+      if (fe.code === 6 || fe.code === "already-exists") return json({ error: "ข้อมูลซ้ำกับที่มีอยู่แล้ว" }, 409);
+      if (fe.code === 10 || fe.code === "aborted") return json({ error: "มีคนทำรายการพร้อมกัน ลองใหม่อีกครั้ง" }, 409);
       console.error(e);
       return json({ error: "ระบบขัดข้อง ลองใหม่อีกครั้ง" }, 500);
     }

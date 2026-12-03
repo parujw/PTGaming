@@ -17,8 +17,7 @@ export const POST = route(async (req: Request) => {
     throw new HttpError(401, "รหัสผ่านไม่ถูกต้อง");
   }
   fails.delete(ip);
-  const sql = await db();
-  await audit(sql, "admin", "login", {});
+  await audit(await db(), "admin", "login", {});
   const res = NextResponse.json({ ok: true });
   setAdminCookie(res);
   return res;

@@ -1,27 +1,31 @@
-import { audit, db, getDrawState, publicMember, type MemberRow } from "@/lib/db";
+import { audit, db, getDrawState, getMember, listMembers, now, publicMember, receiverOf } from "@/lib/db";
 import { HttpError, json, route } from "@/lib/http";
-import { requireMember } from "@/lib/me";
+import { memberId } from "@/lib/auth";
 
 // Returns ONLY the signed-in member's own receiver. The receiver was fixed when the organizer
 // generated the matching; the animation on the client is just a show.
 export const POST = route(async () => {
-  const sql = await db();
-  const m = await requireMember(sql);
-  const st = await getDrawState(sql);
-  if (st.phase !== "revealing" && st.phase !== "ended") throw new HttpError(409, "ยังไม่เปิดให้จับฉลาก รอทีมจัดงานส่งสัญญาณก่อนนะ");
-  if (!st.participants.includes(m.id)) throw new HttpError(403, "คุณไม่ได้อยู่ในรายชื่อผู้ร่วมจับฉลากรอบนี้");
-  if (st.phase === "ended" && !m.result_viewed_at) throw new HttpError(409, "ปิดระบบจับฉลากแล้ว ติดต่อทีมจัดงาน");
-  const [match] = await sql<{ receiver_id: string }[]>`select receiver_id from matches where giver_id = ${m.id}`;
-  if (!match) throw new HttpError(404, "ไม่พบผลจับฉลากของคุณ ติดต่อทีมจัดงาน");
-  const roster = await sql<MemberRow[]>`
-    select id, nickname, character_name, costume, photo_url, character_url from members
-    where id = any(${st.participants}) order by sort, nickname`;
-  const receiver = roster.find(r => r.id === match.receiver_id);
+  const fs = await db();
+  const id = await memberId();
+  if (!id) throw new HttpError(401, "กรุณาเลือกชื่อและใส่ PIN ก่อน");
+  const res = await fs.runTransaction(async tx => {
+    const m = await getMember(fs, id, tx);
+    if (!m) throw new HttpError(401, "ไม่พบชื่อนี้ในรายชื่อแล้ว เลือกชื่อใหม่อีกครั้ง");
+    const st = await getDrawState(fs, tx);
+    if (st.phase !== "revealing" && st.phase !== "ended") throw new HttpError(409, "ยังไม่เปิดให้จับฉลาก รอทีมจัดงานส่งสัญญาณก่อนนะ");
+    if (!st.participants.includes(m.id)) throw new HttpError(403, "คุณไม่ได้อยู่ในรายชื่อผู้ร่วมจับฉลากรอบนี้");
+    if (st.phase === "ended" && !m.result_viewed_at) throw new HttpError(409, "ปิดระบบจับฉลากแล้ว ติดต่อทีมจัดงาน");
+    const receiverId = await receiverOf(fs, m.id, tx);
+    if (!receiverId) throw new HttpError(404, "ไม่พบผลจับฉลากของคุณ ติดต่อทีมจัดงาน");
+    const first = !m.result_viewed_at;
+    if (first) {
+      tx.update(fs.doc("members/" + m.id), { result_viewed_at: now() });
+      await audit(fs, "member:" + m.id, "result_viewed", {}, tx);
+    }
+    return { first, receiverId, participants: st.participants };
+  });
+  const roster = (await listMembers(fs)).filter(r => res.participants.includes(r.id));
+  const receiver = roster.find(r => r.id === res.receiverId);
   if (!receiver) throw new HttpError(500, "ข้อมูลผู้รับไม่ครบ ติดต่อทีมจัดงาน");
-  const first = !m.result_viewed_at;
-  if (first) {
-    await sql`update members set result_viewed_at = now() where id = ${m.id} and result_viewed_at is null`;
-    await audit(sql, "member:" + m.id, "result_viewed");
-  }
-  return json({ first, receiver: publicMember(receiver), roster: roster.map(publicMember) });
+  return json({ first: res.first, receiver: publicMember(receiver), roster: roster.map(publicMember) });
 });

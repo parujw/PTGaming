@@ -1,4 +1,4 @@
-import { db, getDrawState, type MemberRow } from "@/lib/db";
+import { db, getDrawState, listMembers } from "@/lib/db";
 import { route } from "@/lib/http";
 import { requireAdmin } from "@/lib/admin";
 
@@ -14,8 +14,8 @@ const cell = (v: unknown) => {
 // Response status per member as CSV (opens in Excel; UTF-8 BOM keeps Thai readable). No draw results.
 export const GET = route(async () => {
   await requireAdmin();
-  const sql = await db();
-  const [rows, st] = await Promise.all([sql<MemberRow[]>`select * from members order by sort, nickname`, getDrawState(sql)]);
+  const fs = await db();
+  const [rows, st] = await Promise.all([listMembers(fs), getDrawState(fs)]);
   const head = ["Member ID", "ชื่อเล่น", "ชื่อตัวละคร", "เปิดบัตรเชิญ", "ตอบรับเข้าร่วมงาน", "เวลาตอบรับ", "จับฉลาก", "เวลาเลือกจับฉลาก", "อยู่ใน Matching", "เปิดผลจับฉลาก"];
   const lines = rows.map(m => [
     m.id, m.nickname, "พ. " + m.character_name, fmt(m.invite_opened_at),

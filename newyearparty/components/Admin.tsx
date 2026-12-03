@@ -13,8 +13,8 @@ type AMember = {
   drawOpt: "in" | "out" | null; drawOptAt: string | null; resultViewedAt: string | null;
   matched: boolean; participant: boolean;
 };
-type BudgetRow = { id: number; kind: "income" | "plan" | "expense"; label: string; amount: number; category: string | null; note: string | null; spent_on: string | null; sort: number };
-type AuditRow = { id: number; at: string; actor: string; action: string; detail: Record<string, unknown> | null };
+type BudgetRow = { id: string; kind: "income" | "plan" | "expense"; label: string; amount: number; category: string | null; note: string | null; spent_on: string | null; sort: number };
+type AuditRow = { id: string; at: string; actor: string; action: string; detail: Record<string, unknown> | null };
 type State = {
   members: AMember[];
   counts: { total: number; opened: number; yes: number; no: number; drawIn: number; drawOut: number; noReply: number; viewed: number };

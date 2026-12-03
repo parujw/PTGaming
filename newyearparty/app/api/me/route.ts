@@ -5,7 +5,7 @@ import { mePayload, requireMember } from "@/lib/me";
 export const dynamic = "force-dynamic";
 
 export const GET = route(async () => {
-  const sql = await db();
-  const m = await requireMember(sql);
-  return json(await mePayload(sql, m));
+  const fs = await db();
+  const m = await requireMember(fs);
+  return json(await mePayload(fs, m));
 });

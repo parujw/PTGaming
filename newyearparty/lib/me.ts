@@ -1,41 +1,39 @@
-import type postgres from "postgres";
-import { getDrawState, getEvent, publicMember, type MemberRow } from "./db";
+import { getDrawState, getEvent, getMember, listMembers, publicMember, receiverOf, type DB, type MemberRow } from "./db";
 import { HttpError } from "./http";
 import { memberId } from "./auth";
 
-export async function requireMember(sql: postgres.Sql): Promise<MemberRow> {
+export async function requireMember(fs: DB): Promise<MemberRow> {
   const id = await memberId();
   if (!id) throw new HttpError(401, "กรุณาเลือกชื่อและใส่ PIN ก่อน");
-  const [m] = await sql<MemberRow[]>`select * from members where id = ${id}`;
+  const m = await getMember(fs, id);
   if (!m) throw new HttpError(401, "ไม่พบชื่อนี้ในรายชื่อแล้ว เลือกชื่อใหม่อีกครั้ง");
   return m;
 }
 
-export async function counts(sql: postgres.Sql) {
-  const [c] = await sql<{ total: number; opened: number; yes: number; no: number; drawIn: number; drawOut: number; noReply: number; viewed: number }[]>`
-    select count(*)::int as total,
-      count(invite_opened_at)::int as opened,
-      count(*) filter (where rsvp = 'yes')::int as yes,
-      count(*) filter (where rsvp = 'no')::int as no,
-      count(*) filter (where draw_opt = 'in')::int as "drawIn",
-      count(*) filter (where draw_opt = 'out')::int as "drawOut",
-      count(*) filter (where rsvp is null)::int as "noReply",
-      count(result_viewed_at)::int as viewed
-    from members`;
-  return c;
+export function tally(members: MemberRow[]) {
+  const n = (f: (m: MemberRow) => boolean) => members.filter(f).length;
+  return {
+    total: members.length,
+    opened: n(m => !!m.invite_opened_at),
+    yes: n(m => m.rsvp === "yes"),
+    no: n(m => m.rsvp === "no"),
+    drawIn: n(m => m.draw_opt === "in"),
+    drawOut: n(m => m.draw_opt === "out"),
+    noReply: n(m => !m.rsvp),
+    viewed: n(m => !!m.result_viewed_at),
+  };
+}
+
+export async function counts(fs: DB) {
+  return tally(await listMembers(fs));
 }
 
 // Everything the signed-in member's own screens need. Never includes anyone else's result.
-export async function mePayload(sql: postgres.Sql, m: MemberRow) {
-  const [event, state, c, match] = await Promise.all([
-    getEvent(sql),
-    getDrawState(sql),
-    counts(sql),
-    sql<{ receiver_id: string }[]>`select receiver_id from matches where giver_id = ${m.id}`,
-  ]);
+export async function mePayload(fs: DB, m: MemberRow) {
+  const [event, state, c, receiver] = await Promise.all([getEvent(fs), getDrawState(fs), counts(fs), receiverOf(fs, m.id)]);
   // Before the matching exists the member's own choice counts; after it, the locked list does.
   const inDraw = state.phase === "open" || state.phase === "closed" ? m.draw_opt === "in" : state.participants.includes(m.id);
-  const canReveal = !!match[0] && (state.phase === "revealing" || (state.phase === "ended" && !!m.result_viewed_at));
+  const canReveal = !!receiver && (state.phase === "revealing" || (state.phase === "ended" && !!m.result_viewed_at));
   return {
     member: {
       ...publicMember(m),

@@ -1,0 +1,15 @@
+# Firebase App Hosting settings for the Next.js server.
+# Firestore access needs no key here: App Hosting runs with the project's service account.
+runConfig:
+  minInstances: 0
+  maxInstances: 2
+  concurrency: 80
+  cpu: 1
+  memoryMiB: 512
+
+env:
+  # Create these once with:  firebase apphosting:secrets:set <name>
+  - variable: ADMIN_PASSWORD
+    secret: pgoat-admin-password
+  - variable: SESSION_SECRET
+    secret: pgoat-session-secret

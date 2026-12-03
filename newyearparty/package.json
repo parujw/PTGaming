@@ -6,15 +6,16 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test tests/*.test.ts tests/*.test.mjs"
+    "test": "node --test tests/*.test.ts tests/*.test.mjs",
+    "emulator": "firebase emulators:start --only firestore --project demo-pgoat"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
+    "firebase-admin": "^13.10.0",
     "framer-motion": "12.43.0",
     "next": "^15.5.28",
-    "postgres": "^3.4.7",
     "react": "^19.1.1",
     "react-dom": "^19.1.1"
   },
@@ -22,6 +23,7 @@
     "@tailwindcss/postcss": "^4.1.12",
     "@types/node": "^22.18.0",
     "@types/react": "^19.1.12",
+    "firebase-tools": "^15.38.0",
     "tailwindcss": "^4.1.12",
     "typescript": "^5.9.2"
   }

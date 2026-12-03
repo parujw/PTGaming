@@ -1,7 +1,7 @@
-import { db, getDrawState, getEvent, type MemberRow } from "@/lib/db";
+import { allPairs, db, getDrawState, getEvent, listMembers, plain } from "@/lib/db";
 import { checkMatching } from "@/lib/derange";
 import { json, route } from "@/lib/http";
-import { counts } from "@/lib/me";
+import { tally } from "@/lib/me";
 import { requireAdmin } from "@/lib/admin";
 import { LIBRARY } from "@/lib/seed";
 
@@ -10,20 +10,22 @@ export const dynamic = "force-dynamic";
 // Everything the dashboard shows. Who-got-whom is NOT included: only a validity check.
 export const GET = route(async () => {
   await requireAdmin();
-  const sql = await db();
-  const [members, event, state, c, pairs, auditRows, budget, assets] = await Promise.all([
-    sql<(MemberRow & { matched: boolean })[]>`
-      select m.*, exists(select 1 from matches x where x.giver_id = m.id) as matched
-      from members m order by sort, nickname`,
-    getEvent(sql),
-    getDrawState(sql),
-    counts(sql),
-    sql<{ giver: string; receiver: string }[]>`select giver_id as giver, receiver_id as receiver from matches`,
-    sql`select id, at, actor, action, detail from audit_log order by id desc limit 80`,
-    sql`select id, kind, label, amount::float as amount, category, note, spent_on, sort from budget order by kind, sort, id`,
-    sql`select id, content_type, created_at from assets order by created_at desc limit 100`,
+  const fs = await db();
+  const [members, event, state, pairs, auditSnap, budgetSnap, assetSnap] = await Promise.all([
+    listMembers(fs),
+    getEvent(fs),
+    getDrawState(fs),
+    allPairs(fs),
+    fs.collection("auditLog").orderBy("at", "desc").limit(80).get(),
+    fs.collection("budget").get(),
+    fs.collection("assets").select("content_type", "created_at").orderBy("created_at", "desc").limit(100).get(),
   ]);
+  const givers = new Set(pairs.map(p => p.giver));
   const check = pairs.length ? checkMatching(state.participants, pairs) : null;
+  const KIND = { income: 0, plan: 1, expense: 2 } as Record<string, number>;
+  const budget = budgetSnap.docs
+    .map(d => ({ id: d.id, ...plain<{ kind: string; label: string; amount: number; category: string | null; note: string | null; spent_on: string | null; sort: number }>(d.data()) }))
+    .sort((a, b) => KIND[a.kind] - KIND[b.kind] || (a.sort ?? 0) - (b.sort ?? 0));
   return json({
     members: members.map(m => ({
       id: m.id, nickname: m.nickname, character: m.character_name, costume: m.costume,
@@ -31,17 +33,17 @@ export const GET = route(async () => {
       locked: !!m.pin_locked_until && m.pin_locked_until > new Date(),
       inviteOpenedAt: m.invite_opened_at, rsvp: m.rsvp, rsvpAt: m.rsvp_at,
       drawOpt: m.draw_opt, drawOptAt: m.draw_opt_at, resultViewedAt: m.result_viewed_at,
-      matched: m.matched, participant: state.participants.includes(m.id),
+      matched: givers.has(m.id), participant: state.participants.includes(m.id),
     })),
-    counts: c,
+    counts: tally(members),
     phase: state.phase,
     participants: state.participants.length,
     generatedAt: state.generated_at,
     check,
     event,
     library: LIBRARY,
-    uploads: assets.map(a => ({ url: "/api/assets/" + a.id, type: a.content_type, at: a.created_at })),
-    audit: auditRows,
+    uploads: assetSnap.docs.map(a => ({ url: "/api/assets/" + a.id, type: a.get("content_type"), at: plain<{ created_at: Date }>(a.data()).created_at })),
+    audit: auditSnap.docs.map(a => ({ id: a.id, ...plain<{ at: Date; actor: string; action: string; detail: unknown }>(a.data()) })),
     budget,
   });
 });
