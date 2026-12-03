@@ -15,6 +15,10 @@ import { DEFAULT_EVENT, SEED_BUDGET, SEED_MEMBERS, type EventSettings } from "./
 declare global {
   // eslint-disable-next-line no-var
   var __fsReady: Promise<void> | undefined;
+  // eslint-disable-next-line no-var
+  var __sessionSecret: string | undefined;
+  // eslint-disable-next-line no-var
+  var __adminKey: string | undefined;
 }
 
 export class ConfigError extends Error {}
@@ -81,10 +85,35 @@ async function seed(fs: Firestore) {
   });
 }
 
+// Server-only keys, made once and kept in meta/secret (browsers can't read Firestore):
+//   session      signs cookies (SESSION_SECRET env wins if set)
+//   admin_key    the secret admin link /a/<admin_key>; organizers copy it from the Firebase Console
+async function loadSecret(fs: Firestore) {
+  const ref = fs.doc("meta/secret");
+  const rand = (n: number) => { const b = new Uint8Array(n); globalThis.crypto.getRandomValues(b); return Buffer.from(b).toString("base64url"); };
+  const v = await fs.runTransaction(async tx => {
+    const cur = (await tx.get(ref)).data() ?? {};
+    const next = { session: (cur.session as string) || rand(48), admin_key: (cur.admin_key as string) || rand(18) };
+    if (next.session !== cur.session || next.admin_key !== cur.admin_key) {
+      tx.set(ref, { ...next, admin_link_path: "/a/" + next.admin_key, note: "เปิด <เว็บไซต์>/a/<admin_key> เพื่อเข้าหน้าทีมจัดงาน ลบ admin_key เพื่อออกลิงก์ใหม่", updated_at: FieldValue.serverTimestamp() }, { merge: true });
+    }
+    return next;
+  });
+  globalThis.__sessionSecret = v.session;
+  globalThis.__adminKey = v.admin_key;
+}
+
+export function sessionSecret(): string | undefined {
+  return process.env.SESSION_SECRET || globalThis.__sessionSecret;
+}
+export function adminKey(): string | undefined {
+  return globalThis.__adminKey;
+}
+
 export async function db(): Promise<Firestore> {
   const fs = store();
   if (!globalThis.__fsReady) {
-    globalThis.__fsReady = seed(fs).catch(e => {
+    globalThis.__fsReady = seed(fs).then(() => loadSecret(fs)).catch(e => {
       globalThis.__fsReady = undefined;
       throw e;
     });

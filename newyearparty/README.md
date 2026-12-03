@@ -13,6 +13,7 @@ Stack: Next.js 15 (App Router), TypeScript, Tailwind v4, Framer Motion, **Fireba
 cd newyearparty
 npm install
 cp .env.example .env.local      # already points at the emulator
+# admin link locally: http://localhost:3000/a/<admin_key> (open meta/secret in the emulator)
 npm run emulator                # terminal 1: Firestore emulator on port 8080
 npm run dev                     # terminal 2: http://localhost:3000 , organizers at /admin
 ```
@@ -21,36 +22,30 @@ On first start, the app seeds the 17 members, the event details and the budget b
 
 | Variable | What it is |
 |---|---|
-| `ADMIN_PASSWORD` | Password for `/admin` (use a long one) |
-| `SESSION_SECRET` | Random string of 32+ characters that signs cookies, e.g. `openssl rand -hex 32` |
+| `ADMIN_PASSWORD` | Optional: password login for `/admin`. Without it, use the admin link from `meta/secret` |
+| `SESSION_SECRET` | Optional: cookie-signing key. Without it, the server generates one and keeps it in Firestore |
 | `FIREBASE_SERVICE_ACCOUNT` | Only when running outside Firebase (e.g. Vercel or local against a real project): the service-account JSON |
 | `FIRESTORE_EMULATOR_HOST`, `GCLOUD_PROJECT` | Only when using the emulator |
 
-## Deploy to Firebase App Hosting
+## Deploy to Firebase App Hosting (all in the browser, no terminal)
 
-App Hosting requires the **Blaze** plan (pay as you go). For a 17-person event the usage should stay within the free tier, but you must attach a card.
+Project: `newyearparty2026-323e8` (Blaze plan, which App Hosting requires).
 
-1. Firebase Console → create a project (or use an existing one) → upgrade to Blaze.
-2. Build → **Firestore Database** → Create database → choose region `asia-southeast1` (Singapore) → Production mode.
-3. In the terminal:
-   ```bash
-   cd newyearparty
-   npx firebase login
-   npx firebase use default                    # project newyearparty2026-323e8 (set in .firebaserc)
-   npx firebase deploy --only firestore:rules  # deploy the deny-all rules
-   npx firebase apphosting:secrets:set pgoat-admin-password   # type the admin password
-   npx firebase apphosting:secrets:set pgoat-session-secret   # type a random 32+ character string
-   ```
-4. Build → **App Hosting** → Create backend → connect GitHub `parujw/PTGaming`:
-   - Branch: choose the one to deploy
+1. **Firestore Database**: create it in `asia-southeast1`, **Production mode**. The default Production rules already block all browser access, which is exactly what this app needs (`firestore.rules` holds the same rules).
+2. **App Hosting** → Get started / Create backend:
+   - Connect GitHub and choose `parujw/PTGaming`
    - **App root directory: `newyearparty`**
-   - Region: `asia-southeast1`
+   - Live branch: the branch to deploy (for example `claude/cool-mccarthy-ggc1ar`)
+   - Region: `asia-southeast1` → Finish and deploy
 
-   Each push to that branch deploys automatically. If a step asks you to grant the backend access to the secrets, accept it, or run `npx firebase apphosting:secrets:grantaccess pgoat-admin-password,pgoat-session-secret --backend newyearparty`.
-5. Open `https://<backend>.<region>.hosted.app/admin` and log in. Then, in this order:
-   - **Members**: match each person to the right photo from the library (s01–s18), or upload a new one.
-   - Under each member, press "คัดลอกข้อความส่ง LINE" to copy the personal link and PIN, and send it to that person.
-   - **Event details**: change the date and venue when they are confirmed.
+   Each push to that branch rolls out automatically.
+3. Once it is live, open the site once (e.g. `https://…hosted.app`). On first start the server creates the members, event details, budget and keys by itself.
+4. **Get the admin link (no password)**: Firestore Database → `meta` → `secret` → copy `admin_link_path` (`/a/…`) → append it to the site address → open it. That browser stays signed in as an organizer for 30 days.
+   - If the link leaks, delete the `admin_key` field. The server issues a new link after its next restart or rollout.
+   - Want a password as well? Set an `ADMIN_PASSWORD` environment variable on the backend (Settings → Environment, as a secret) and roll out again.
+5. In `/admin`: match each member to their real photo and costume portrait (s01–s18), then send each person their link and PIN on LINE.
+
+You don't need `SESSION_SECRET`: the server generates the cookie-signing key itself and keeps it in `meta/secret`.
 
 ### Firestore layout
 

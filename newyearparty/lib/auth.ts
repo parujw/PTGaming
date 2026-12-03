@@ -1,16 +1,16 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { ConfigError } from "./db";
+import { ConfigError, sessionSecret } from "./db";
 
 export const MEMBER_COOKIE = "pgoat_m";
 export const ADMIN_COOKIE = "pgoat_a";
 const MEMBER_DAYS = 60;
-const ADMIN_HOURS = 12;
+const ADMIN_HOURS = 24 * 30;
 
 function secret(): string {
-  const s = process.env.SESSION_SECRET;
-  if (!s || s.length < 16) throw new ConfigError("SESSION_SECRET is not set (use at least 16 characters)");
+  const s = sessionSecret();
+  if (!s || s.length < 16) throw new ConfigError("session key is not ready (set SESSION_SECRET of 16+ characters, or check Firestore access)");
   return s;
 }
 
@@ -57,7 +57,14 @@ export async function isAdmin(): Promise<boolean> {
 
 export function passwordMatches(input: string): boolean {
   const want = process.env.ADMIN_PASSWORD;
-  if (!want) throw new ConfigError("ADMIN_PASSWORD is not set");
+  if (!want) return false; // password login is optional; the secret admin link is the default
+  const a = createHmac("sha256", "cmp").update(input).digest();
+  const b = createHmac("sha256", "cmp").update(want).digest();
+  return timingSafeEqual(a, b);
+}
+
+export function keyMatches(input: string, want: string | undefined): boolean {
+  if (!want || !input) return false;
   const a = createHmac("sha256", "cmp").update(input).digest();
   const b = createHmac("sha256", "cmp").update(want).digest();
   return timingSafeEqual(a, b);

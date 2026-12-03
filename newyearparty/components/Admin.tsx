@@ -98,22 +98,41 @@ function Login({ onIn }: { onIn: () => void }) {
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [hasPassword, setHasPassword] = useState(false);
+  const [badLink, setBadLink] = useState(false);
+  useEffect(() => {
+    api<{ password: boolean }>("/api/admin/login").then(r => setHasPassword(r.password)).catch(() => {});
+    const q = new URLSearchParams(location.search).get("e");
+    if (q) { setBadLink(true); history.replaceState(null, "", "/admin"); }
+  }, []);
   return (
     <div className="adm adm--login">
-      <form className="acard login" onSubmit={async e => {
-        e.preventDefault(); setBusy(true); setErr("");
-        try { await api("/api/admin/login", { json: { password: pw } }); onIn(); }
-        catch (x) { setErr(x instanceof Error ? x.message : "เข้าสู่ระบบไม่สำเร็จ"); }
-        finally { setBusy(false); }
-      }}>
+      <div className="acard login">
         <Goat size={110} outfit="suit" glasses="round" prop="laptop" />
         <h1>ทีมจัดงาน พ.แพะ พาเฮ</h1>
-        <label className="afield"><span>รหัสผ่านผู้ดูแล</span>
-          <input type="password" autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} autoFocus />
-        </label>
-        {err ? <p className="aerr">{err}</p> : null}
-        <button className="abtn" disabled={busy || !pw}>เข้าสู่ระบบ</button>
-      </form>
+        {badLink ? <p className="aerr">ลิงก์ผู้ดูแลนี้ใช้ไม่ได้ ลองคัดลอกใหม่อีกครั้ง</p> : null}
+        <p>เปิด <b>ลิงก์ผู้ดูแล</b> เพื่อเข้าหน้านี้ ไม่ต้องใช้รหัสผ่าน</p>
+        <ol className="login__steps">
+          <li>เปิด Firebase Console → Firestore Database</li>
+          <li>เลือก collection <code>meta</code> → document <code>secret</code></li>
+          <li>คัดลอกค่า <code>admin_link_path</code> (ขึ้นต้นด้วย /a/…) ต่อท้ายที่อยู่เว็บนี้ แล้วเปิดในเบราว์เซอร์</li>
+        </ol>
+        <p className="amuted">ลิงก์นี้ใช้ได้ 30 วันต่อเครื่อง ห้ามส่งในกลุ่ม LINE ที่มีผู้ร่วมงานคนอื่น ถ้าลิงก์หลุด ลบช่อง admin_key ใน Firestore แล้วระบบจะออกลิงก์ใหม่ให้</p>
+        {hasPassword ? (
+          <form className="login__pw" onSubmit={async e => {
+            e.preventDefault(); setBusy(true); setErr("");
+            try { await api("/api/admin/login", { json: { password: pw } }); onIn(); }
+            catch (x) { setErr(x instanceof Error ? x.message : "เข้าสู่ระบบไม่สำเร็จ"); }
+            finally { setBusy(false); }
+          }}>
+            <label className="afield"><span>หรือใช้รหัสผ่านผู้ดูแล</span>
+              <input type="password" autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} />
+            </label>
+            {err ? <p className="aerr">{err}</p> : null}
+            <button className="abtn" disabled={busy || !pw}>เข้าสู่ระบบ</button>
+          </form>
+        ) : null}
+      </div>
     </div>
   );
 }

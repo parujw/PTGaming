@@ -1,11 +1,19 @@
 // End-to-end API test against a running server with a fresh database.
-//   E2E_BASE_URL=http://localhost:3100 E2E_ADMIN_PASSWORD=... node --test tests/e2e.test.mjs
+//   E2E_BASE_URL=http://localhost:3100 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 GCLOUD_PROJECT=demo-pgoat node --test tests/e2e.test.mjs
 // Skipped when E2E_BASE_URL is not set. It changes data: never point it at the real event.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
 const BASE = process.env.E2E_BASE_URL;
-const PW = process.env.E2E_ADMIN_PASSWORD;
+const EMU = process.env.FIRESTORE_EMULATOR_HOST;
+const PROJECT = process.env.GCLOUD_PROJECT || "demo-pgoat";
+
+// The admin link key lives in Firestore meta/secret; read it straight from the emulator.
+async function adminKey() {
+  const r = await fetch(`http://${EMU}/v1/projects/${PROJECT}/databases/(default)/documents/meta/secret`, { headers: { Authorization: "Bearer owner" } });
+  const d = await r.json();
+  return d.fields.admin_key.stringValue;
+}
 
 function client() {
   let cookie = "";
@@ -28,11 +36,16 @@ function client() {
   };
 }
 
-test("full flow: invite → rsvp → opt in → generate → reveal", { skip: !BASE }, async () => {
+test("full flow: invite → rsvp → opt in → generate → reveal", { skip: !BASE || !EMU }, async () => {
   const admin = client();
   assert.equal((await admin("/api/admin/state")).status, 401);
-  assert.equal((await admin("/api/admin/login", { json: { password: "wrong" } })).status, 401);
-  assert.equal((await admin("/api/admin/login", { json: { password: PW } })).status, 200);
+  await client()("/api/public"); // first request creates the keys
+  const bad = await admin("/a/wrong-key-1234567890", { raw: true });
+  assert.ok((bad.headers.get("location") || "").includes("e=link"));
+  assert.equal((await admin("/api/admin/state")).status, 401);
+  assert.equal((await admin("/api/admin/login", { json: { password: "x" } })).status, 403);
+  const ok = await admin("/a/" + (await adminKey()), { raw: true });
+  assert.ok([302, 303, 307].includes(ok.status));
   let st = (await admin("/api/admin/state")).data;
   assert.equal(st.members.length, 17);
   assert.equal(st.phase, "open");
@@ -43,8 +56,8 @@ test("full flow: invite → rsvp → opt in → generate → reveal", { skip: !B
 
   // wrong PIN is refused, right PIN signs in
   const m0 = st.members[0];
-  const bad = client();
-  assert.equal((await bad("/api/auth/login", { json: { memberId: m0.id, pin: m0.pin === "0000" ? "1111" : "0000" } })).status, 401);
+  const wrong = client();
+  assert.equal((await wrong("/api/auth/login", { json: { memberId: m0.id, pin: m0.pin === "0000" ? "1111" : "0000" } })).status, 401);
 
   // sign everyone in: 12 join the draw, 3 opt out, 2 stay silent
   const people = [];
