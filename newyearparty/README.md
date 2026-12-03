@@ -77,7 +77,7 @@ The draw moves through five phases, controlled from `/admin` → จับฉล
 ## Images
 
 - `public/art/photos/p01–p18.jpg` are the real photos, shrunk to 640 px.
-- `public/art/characters/c01–c04.jpg` are portraits made from the real photos with the costume changed. They were made in Canva AI with photo references: chest-up, front facing, same face, purple-pink game-show background, no text on the image.
+- `public/art/characters/c01–c05.jpg` are portraits made from the real photos with the costume changed. They were made in Canva AI with photo references: chest-up, front facing, same face, purple-pink game-show background, no text on the image.
 - Members without a costume portrait use their real photo in a costume frame. Members without any photo show a "พ." badge. The system never creates a face.
 - You can add more costume portraits through `/admin` → member → "ภาพแต่งชุด". Uploads are stored in Firestore.
 - Goats and scene props are hand-drawn SVG (`components/Goat.tsx`, `components/Art.tsx`), so the style is consistent and they animate.

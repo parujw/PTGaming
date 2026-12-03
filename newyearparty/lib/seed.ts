@@ -10,7 +10,7 @@ export const LIBRARY: LibraryItem[] = [
   { id: "s02", photo: "/art/photos/p02.jpg", character: "/art/characters/c02.jpg", costume: "พิธีกรเกมโชว์" },
   { id: "s03", photo: "/art/photos/p03.jpg", character: "/art/characters/c03.jpg", costume: "พ่อครัว" },
   { id: "s04", photo: "/art/photos/p04.jpg", character: "/art/characters/c04.jpg", costume: "พ่อค้าตลาดน้ำ" },
-  { id: "s05", photo: "/art/photos/p05.jpg", character: null, costume: "พยาบาล" },
+  { id: "s05", photo: "/art/photos/p05.jpg", character: "/art/characters/c05.jpg", costume: "พยาบาล" },
   { id: "s06", photo: "/art/photos/p06.jpg", character: null, costume: "พระเอกลิเก" },
   { id: "s07", photo: "/art/photos/p07.jpg", character: null, costume: "พนักงานดับเพลิง" },
   { id: "s08", photo: "/art/photos/p08.jpg", character: null, costume: "พรรณไม้" },
