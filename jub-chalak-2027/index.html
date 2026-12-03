@@ -1,0 +1,814 @@
+<meta charset="utf-8">
+<title>จับฉลากตีม พ. 2027</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;700;800;900&family=Sarabun:wght@400;600;700&display=swap">
+<style>
+/* Layout: game-show stage. Poster hero up top, contestant board below, full-screen spotlight stage for the draw. Single deliberate night-stage look. */
+:root {
+  color-scheme: dark;
+  --night: #1d0b3a;        /* stage backdrop */
+  --plum: #3a1670;         /* panels */
+  --plum-2: #4d2391;       /* raised panels */
+  --orchid: #b86cff;       /* poster purple */
+  --gold: #ffcf3f;         /* marquee bulbs */
+  --gold-deep: #e39a12;
+  --cream: #fff7e6;        /* text */
+  --muted: #cdb9ef;
+  --pink: #ff6fb5;
+  --ok: #57e3a0;
+  --line: rgba(255, 207, 63, .28);
+  --display: "Kanit", "Noto Sans Thai", "Leelawadee UI", system-ui, sans-serif;
+  --body: "Sarabun", "Noto Sans Thai", "Leelawadee UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(184,108,255,.35), transparent 60%),
+    radial-gradient(900px 500px at 100% 10%, rgba(255,111,181,.22), transparent 60%),
+    var(--night);
+  color: var(--cream);
+  font: 16px/1.6 var(--body);
+}
+.wrap {
+  max-width: 1120px; margin: 0 auto;
+  padding-block: 20px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px;
+}
+h1, h2, h3 { font-family: var(--display); line-height: 1.15; margin: 0; text-wrap: balance; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+button:disabled { cursor: not-allowed; opacity: .5; }
+
+/* ---------- hero ---------- */
+.hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 28px; align-items: center; }
+.poster {
+  position: relative; border-radius: 18px; overflow: hidden;
+  border: 3px solid var(--gold);
+  box-shadow: 0 0 0 6px rgba(255,207,63,.15), 0 24px 60px rgba(0,0,0,.45);
+  background: var(--plum);
+  aspect-ratio: 1199 / 1312; max-width: 100%;
+}
+.poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.poster .fallback { position: absolute; inset: 0; display: grid; place-items: center; font: 900 72px var(--display); color: var(--gold); }
+.hero-copy { display: grid; gap: 16px; min-width: 0; }
+.eyebrow { font: 700 14px var(--display); letter-spacing: .12em; color: var(--gold); text-transform: uppercase; }
+.title { font-size: clamp(44px, 7vw, 84px); font-weight: 900; letter-spacing: -.01em; }
+.title .p {
+  display: inline-block; color: var(--gold);
+  text-shadow: 0 4px 0 var(--gold-deep), 0 0 30px rgba(255,207,63,.5);
+  transform: rotate(-4deg);
+}
+.subtitle { font: 700 clamp(22px, 3vw, 30px) var(--display); color: var(--orchid); }
+.tagline { font: 600 20px var(--display); color: var(--pink); }
+.progress { display: grid; gap: 8px; max-width: 460px; }
+.progress-row { display: flex; justify-content: space-between; font: 600 15px var(--display); color: var(--muted); }
+.progress-row b { color: var(--cream); font-variant-numeric: tabular-nums; }
+.bar { height: 14px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), var(--pink)); transition: width .6s ease; }
+.status { font-size: 14px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot.on { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+.dot.local { background: var(--gold); }
+
+/* ---------- tabs ---------- */
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 2px solid var(--line); padding-bottom: 10px; }
+.tab {
+  border: 0; background: transparent; padding: 8px 16px; border-radius: 99px;
+  font: 700 17px var(--display); color: var(--muted);
+}
+.tab[aria-selected="true"] { background: var(--gold); color: var(--night); }
+.tab-spacer { flex: 1; }
+.icon-btn { border: 1px solid var(--line); background: transparent; border-radius: 99px; padding: 6px 14px; font-size: 14px; color: var(--muted); }
+
+/* ---------- draw board ---------- */
+.section-head { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
+.section-head p { margin: 4px 0 0; color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.card {
+  position: relative; display: grid; gap: 8px; padding: 10px 10px 12px; text-align: center;
+  border-radius: 16px; border: 2px solid transparent; background: var(--plum);
+  transition: transform .15s ease, border-color .15s ease, background .15s ease;
+}
+.card:hover:not(:disabled) { transform: translateY(-3px); border-color: var(--gold); background: var(--plum-2); }
+.card .ph { aspect-ratio: 1; border-radius: 12px; overflow: hidden; max-width: 100%; }
+.card .nm { font: 700 18px var(--display); }
+.card .al { font-size: 13px; color: var(--muted); margin-top: -6px; }
+.card.done { background: rgba(58,22,112,.55); }
+.card.done .ph { filter: grayscale(.85) brightness(.7); }
+.stamp {
+  position: absolute; top: 12px; right: 12px; transform: rotate(8deg);
+  font: 800 13px var(--display); padding: 3px 10px; border-radius: 8px;
+  background: var(--ok); color: #08321f;
+}
+.stamp.view { background: var(--gold); color: var(--night); }
+
+.ph { position: relative; background: linear-gradient(140deg, var(--orchid), var(--pink)); }
+.ph img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
+.ph .ph-letter { position: absolute; inset: 0; display: grid; place-items: center; font: 900 clamp(30px, 6vw, 56px) var(--display); color: var(--cream); text-shadow: 0 3px 0 rgba(0,0,0,.2); }
+
+/* ---------- rules + gifts ---------- */
+.info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+.panel { background: var(--plum); border-radius: 18px; padding: 20px; display: grid; gap: 12px; align-content: start; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 36px 1fr; gap: 10px; align-items: center; }
+.steps li::before {
+  content: counter(s); width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  font: 800 18px var(--display); background: var(--gold); color: var(--night);
+}
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 5px 12px; border-radius: 99px; background: rgba(255,255,255,.08); border: 1px solid var(--line); font-size: 15px; }
+.chip b { color: var(--gold); }
+
+/* ---------- results table ---------- */
+.results { display: grid; gap: 10px; }
+.row { display: grid; grid-template-columns: 44px minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 14px; background: var(--plum); }
+.row .ph { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; }
+.row .ph .ph-letter { font-size: 18px; }
+.row .who { font: 700 17px var(--display); min-width: 0; }
+.pill { font: 700 13px var(--display); padding: 4px 12px; border-radius: 99px; white-space: nowrap; }
+.pill.ok { background: rgba(87,227,160,.18); color: var(--ok); }
+.pill.wait { background: rgba(255,255,255,.08); color: var(--muted); }
+
+/* ---------- settings ---------- */
+.settings { display: grid; gap: 16px; }
+.mrow { display: grid; grid-template-columns: 64px minmax(0,1fr) minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 10px; border-radius: 14px; background: var(--plum); }
+.mrow .ph { width: 64px; height: 64px; border-radius: 12px; overflow: hidden; border: 0; padding: 0; }
+.mrow.nophoto .ph { outline: 2px dashed var(--gold); outline-offset: 2px; }
+label.f { display: grid; gap: 2px; font-size: 12px; color: var(--muted); min-width: 0; }
+input[type="text"] {
+  width: 100%; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line);
+  background: rgba(0,0,0,.25); color: var(--cream); font: 16px var(--body);
+}
+.btn {
+  border: 0; border-radius: 99px; padding: 10px 20px; font: 700 16px var(--display);
+  background: var(--gold); color: var(--night); box-shadow: 0 4px 0 var(--gold-deep);
+}
+.btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 var(--gold-deep); }
+.btn.ghost { background: transparent; color: var(--cream); border: 1px solid var(--line); box-shadow: none; }
+.btn.danger { background: #ff5d73; color: #fff; box-shadow: 0 4px 0 #b23246; }
+.btn.small { padding: 6px 12px; font-size: 14px; }
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.note { font-size: 14px; color: var(--muted); margin: 0; }
+.warn { background: rgba(255,207,63,.12); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 15px; }
+.danger-zone { border: 1px solid rgba(255,93,115,.5); border-radius: 16px; padding: 16px; display: grid; gap: 10px; }
+
+/* ---------- photo picker ---------- */
+.modal { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(10,3,24,.78); padding: 16px; }
+.modal-box { width: min(720px, 100%); max-height: 90vh; overflow: auto; background: var(--plum); border-radius: 20px; padding: 20px; display: grid; gap: 14px; }
+.pool { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.pool button { padding: 0; border: 3px solid transparent; border-radius: 12px; overflow: hidden; background: none; position: relative; aspect-ratio: 1; }
+.pool button img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
+.pool button.sel { border-color: var(--gold); }
+.pool button .used { position: absolute; left: 4px; right: 4px; bottom: 4px; font-size: 11px; border-radius: 6px; background: rgba(0,0,0,.7); padding: 1px 4px; }
+
+/* ---------- confirm ---------- */
+.confirm-box { width: min(460px, 100%); background: var(--plum); border: 3px solid var(--gold); border-radius: 24px; padding: 24px; display: grid; gap: 16px; text-align: center; justify-items: center; }
+.confirm-box .ph { width: 140px; height: 140px; border-radius: 50%; overflow: hidden; border: 4px solid var(--gold); }
+
+/* ---------- stage ---------- */
+.stage {
+  position: fixed; inset: 0; z-index: 50; overflow: auto;
+  background: radial-gradient(800px 520px at 50% 40%, rgba(184,108,255,.45), transparent 70%), rgba(13,4,30,.96);
+  display: grid; place-items: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 20px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 20px) max(16px, env(safe-area-inset-left, 0px));
+}
+.stage-inner { display: grid; gap: 18px; justify-items: center; text-align: center; width: min(520px, 100%); position: relative; z-index: 2; }
+.stage-top { font: 700 20px var(--display); color: var(--muted); }
+.stage-top b { color: var(--cream); }
+.slot {
+  position: relative; width: min(320px, 78vw); padding: 14px; border-radius: 28px;
+  background: linear-gradient(160deg, var(--plum-2), var(--plum));
+  box-shadow: 0 0 0 4px var(--gold), 0 0 40px rgba(255,207,63,.35);
+}
+.bulbs { position: absolute; inset: -12px; border-radius: 36px; pointer-events: none;
+  background:
+    radial-gradient(circle, var(--gold) 0 3px, transparent 4px) 0 0 / 26px 26px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude; padding: 8px;
+  animation: bulbs .5s steps(2) infinite;
+}
+@keyframes bulbs { 50% { filter: brightness(.45); } }
+.slot .ph { aspect-ratio: 1; border-radius: 18px; overflow: hidden; }
+.slot .ph .ph-letter { font-size: 96px; }
+.slot-name { margin-top: 12px; font: 800 30px var(--display); min-height: 1.3em; }
+.slot.flick .ph, .slot.flick .slot-name { animation: flick .09s ease-out; }
+@keyframes flick { from { transform: translateY(-10%); opacity: .3; } to { transform: none; opacity: 1; } }
+.slot.landed { animation: land .7s cubic-bezier(.2,1.6,.4,1); box-shadow: 0 0 0 5px var(--gold), 0 0 90px rgba(255,207,63,.8); }
+@keyframes land { 0% { transform: scale(.9); } 100% { transform: scale(1); } }
+.reveal { display: grid; gap: 8px; justify-items: center; }
+.reveal .big {
+  font: 900 clamp(40px, 10vw, 76px) var(--display); color: var(--gold); line-height: 1.05;
+  text-shadow: 0 5px 0 var(--gold-deep), 0 0 40px rgba(255,207,63,.6);
+  animation: pop .8s cubic-bezier(.2,1.6,.4,1) both;
+}
+.reveal .big .pp { color: var(--pink); text-shadow: 0 5px 0 #a0336c; }
+@keyframes pop { from { transform: scale(.2) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.reveal .sub { font: 600 18px var(--display); color: var(--cream); }
+.reveal .sub b { color: var(--gold); }
+.drum { font: 800 26px var(--display); color: var(--pink); animation: pulse .35s ease-in-out infinite alternate; }
+@keyframes pulse { to { transform: scale(1.12); } }
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 60; pointer-events: none; }
+
+/* ---------- toast ---------- */
+.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); transform: translateX(-50%); z-index: 70; background: var(--cream); color: var(--night); padding: 10px 18px; border-radius: 99px; font: 600 15px var(--display); box-shadow: 0 10px 30px rgba(0,0,0,.4); max-width: calc(100% - 32px); }
+
+@media (max-width: 760px) {
+  .hero { grid-template-columns: 1fr; }
+  .poster { max-width: 460px; justify-self: center; width: 100%; }
+  .info { grid-template-columns: 1fr; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+  .card .nm { font-size: 16px; }
+  .mrow { grid-template-columns: 56px minmax(0,1fr) auto; }
+  .mrow .ph { width: 56px; height: 56px; }
+  .mrow .alias-f { grid-column: 2 / 3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+}
+</style>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="poster"><span class="fallback">พ.</span><img id="poster" src="poster.jpg" alt="โปสเตอร์ จับฉลากตีม พ. — พ.แพะ พาเฮ 2027" onerror="this.remove()"></div>
+    <div class="hero-copy">
+      <div class="eyebrow">ปาร์ตี้ปีใหม่ · ปีมะแม 2027</div>
+      <h1 class="title">จับฉลากตีม <span class="p">พ.</span></h1>
+      <div class="subtitle">พ.แพะ พาเฮ 2027</div>
+      <div class="tagline">“พี่ให้ พี่ลุ้น พี่รวย!”</div>
+      <div class="progress">
+        <div class="progress-row"><span>จับไปแล้ว</span><b id="progText">0 / 0</b></div>
+        <div class="bar"><i id="progBar"></i></div>
+      </div>
+      <div class="status"><span class="dot" id="modeDot"></span><span id="modeText">กำลังเชื่อมต่อ…</span></div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-draw" aria-selected="true" data-view="draw">จับฉลาก</button>
+    <button class="tab" role="tab" id="tab-board" aria-selected="false" data-view="board">กระดานผล</button>
+    <button class="tab" role="tab" id="tab-setup" aria-selected="false" data-view="setup" hidden>ตั้งค่า</button>
+    <span class="tab-spacer"></span>
+    <button class="icon-btn" id="soundBtn" type="button">เสียง: เปิด</button>
+  </nav>
+
+  <main id="view-draw" class="settings">
+    <div class="section-head">
+      <div>
+        <h2>คุณคือพี่คนไหน?</h2>
+        <p>แตะชื่อตัวเองเพื่อจับฉลาก ระบบจะไม่ให้จับได้ตัวเอง และผู้รับแต่ละคนถูกจับได้แค่ครั้งเดียว</p>
+      </div>
+    </div>
+    <div class="grid" id="drawGrid"></div>
+    <section class="info">
+      <div class="panel">
+        <h3>กติกางานจับฉลากตีม พ.</h3>
+        <ol class="steps">
+          <li>คิดของขวัญที่ขึ้นต้นด้วย “พ.”</li>
+          <li>จับฉลากชื่อพี่ๆ ในงาน</li>
+          <li>มอบของขวัญ แลกความฮา!</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <h3>แนวทางของขวัญขึ้นต้นด้วย พ.</h3>
+        <div class="chips" id="giftChips"></div>
+        <p class="note">หรือ “พ.” อื่นๆ ก็ได้!</p>
+      </div>
+    </section>
+  </main>
+
+  <main id="view-board" class="settings" hidden>
+    <div class="section-head">
+      <div>
+        <h2>กระดานผล</h2>
+        <p>เห็นว่าใครจับแล้วบ้าง แต่ไม่เปิดเผยว่าใครได้ใคร จนกว่าจะถึงเวลามอบของขวัญ</p>
+      </div>
+    </div>
+    <div class="results" id="boardList"></div>
+  </main>
+
+  <main id="view-setup" class="settings" hidden>
+    <div class="section-head">
+      <div>
+        <h2>ตั้งค่ารายชื่อและภาพ</h2>
+        <p>จับคู่ภาพกับชื่อให้ถูกคน ตั้งฉายา พ. ที่จะโชว์ตอนเฉลย แล้วกดบันทึก</p>
+      </div>
+      <div class="toolbar">
+        <button class="btn ghost small" id="addMember" type="button">+ เพิ่มคน</button>
+        <button class="btn" id="saveMembers" type="button">บันทึก</button>
+      </div>
+    </div>
+    <div class="warn" id="setupWarn"></div>
+    <div class="settings" id="memberList"></div>
+    <div class="danger-zone">
+      <h3>เริ่มจับฉลากใหม่ทั้งหมด</h3>
+      <p class="note">ลบผลการจับฉลากทุกคน ใช้เฉพาะตอนซ้อมก่อนงานจริง พิมพ์คำว่า <b>รีเซ็ต</b> แล้วกดปุ่ม</p>
+      <div class="toolbar">
+        <input type="text" id="resetWord" placeholder="รีเซ็ต" style="max-width:180px" autocomplete="off">
+        <button class="btn danger small" id="resetBtn" type="button">ลบผลทั้งหมด</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modal" id="pickModal" hidden>
+  <div class="modal-box">
+    <div class="section-head">
+      <h3 id="pickTitle">เลือกภาพ</h3>
+      <button class="btn ghost small" id="pickClose" type="button">ปิด</button>
+    </div>
+    <div class="pool" id="pool"></div>
+    <div class="toolbar">
+      <label class="btn ghost small" id="uploadLabel">อัปโหลดภาพใหม่<input type="file" id="uploadInput" accept="image/*" hidden></label>
+      <button class="btn ghost small" id="pickNone" type="button">ไม่ใช้ภาพ</button>
+    </div>
+    <p class="note" id="uploadNote"></p>
+  </div>
+</div>
+
+<div class="modal" id="confirmModal" hidden>
+  <div class="confirm-box" id="confirmBox"></div>
+</div>
+
+<div class="stage" id="stage" hidden>
+  <div class="stage-inner" id="stageInner"></div>
+</div>
+<canvas id="fx" hidden></canvas>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+"use strict";
+
+/* ===================== data ===================== */
+// Names from the poster. Photos are not matched to names yet: an organizer does that in ตั้งค่า.
+const DEFAULT_MEMBERS = [
+  ["m01","พี่เก๋","พระเก๋"], ["m02","พี่อ้น","พ่อมดอ้น"], ["m03","พี่ฝ้า","พญาฝ้า"], ["m04","พี่บอล","พยัคฆ์บอล"],
+  ["m05","พี่ปอม","พระเอกปอม"], ["m06","พี่โอ้น","พลังช้างโอ้น"], ["m07","พี่เมย์","พิธีกรเมย์"], ["m08","พี่จันท","พหูสูตจันท"],
+  ["m09","พี่นิว","พ่อมดนิว"], ["m10","พี่ธน","พญาธน"], ["m11","พี่พลอย","พระพลอย"], ["m12","พี่วิทย์","พยัคฆ์วิทย์"],
+  ["m13","พี่กอล์ฟ","พระกอล์ฟ"], ["m14","พี่อุ๋น","พิธีกรอุ๋น"], ["m15","พี่ออย","พญาออย"], ["m16","พี่บีม","พลังช้างบีม"]
+].map(([id, name, alias]) => ({ id, name, alias, photo: "" }));
+const BUNDLED_PHOTOS = Array.from({ length: 15 }, (_, i) => "photos/p" + String(i + 1).padStart(2, "0") + ".jpg");
+const ALIAS_PREFIX = ["พระ", "พ่อมด", "พญา", "พยัคฆ์", "พิธีกร", "พลังช้าง", "พหูสูต", "พระเอก"];
+const GIFTS = ["พัดลมพกพา", "พาวเวอร์แบงก์", "พืชกระถาง", "พรรณไม้", "พาย", "พิซซ่า", "พริกแกง", "พะแนงสำเร็จรูป", "พวงกุญแจ", "พรมเช็ดเท้า", "แพะตุ๊กตา", "ผ้าพันคอ"].filter(g => /พ/.test(g));
+const POSTER_GIFTS = ["พ่อมด / พ่อค้า", "พระเอก / พระรอง", "พัดลม / พาวเวอร์แบงก์", "พืช / พรรณไม้", "พาย / พิซซ่า", "พริก / พะแนง", "พี่น้อง / เพื่อนพนักงาน"];
+
+/* ===================== state ===================== */
+let members = DEFAULT_MEMBERS.map(m => ({ ...m }));
+let uploadedPool = [];          // extra photo urls uploaded by organizers
+let pairs = {};                 // giverId -> { to, at, by }
+let mode = "connecting";        // "connecting" | "online" | "local"
+let isAdmin = false;
+let myUid = "";
+let configSaved = false;
+let draft = null;               // settings draft (array of members)
+let db = null, user = null, assets = null;
+let soundOn = true;
+let busy = false;
+const tabId = Math.random().toString(36).slice(2);
+
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem("pdraw27:" + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("pdraw27:" + k, JSON.stringify(v)); } catch {} }
+};
+soundOn = LS.get("sound", true);
+const myGivers = () => LS.get("mine", []);
+const rememberMine = id => { const m = myGivers(); if (!m.includes(id)) { m.push(id); LS.set("mine", m); } };
+
+/* ===================== helpers ===================== */
+const $ = s => document.querySelector(s);
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+const safeSrc = s => typeof s === "string" && (/^photos\/p\d{2}\.jpg$/.test(s) || s.startsWith("/_blob/") || s.startsWith("https://")) ? s : "";
+const byId = id => members.find(m => m.id === id);
+const base = name => String(name || "").replace(/^พี่\s*/, "").trim() || String(name || "");
+const aliasOf = m => (m.alias && m.alias.trim()) || ("พระ" + base(m.name));
+function avatar(m, cls = "ph") {
+  const box = h("div", { class: cls });
+  box.append(h("span", { class: "ph-letter", text: "พ." }));
+  const src = safeSrc(m && m.photo);
+  if (src) {
+    const img = h("img", { src, alt: "", loading: "lazy" });
+    img.onerror = () => img.remove();
+    box.append(img);
+  }
+  return box;
+}
+function toast(msg, ms = 2600) {
+  const t = $("#toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), ms);
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ===================== sound (Web Audio, no files) ===================== */
+let ac = null;
+function audio() { if (!soundOn) return null; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac; } catch { return null; } }
+function tone(freq, dur = .06, type = "square", vol = .05, when = 0) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .02);
+}
+const tick = i => tone(700 + (i % 3) * 120, .05, "square", .035);
+function fanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .28, "triangle", .09, i * .11)); tone(1319, .6, "triangle", .08, .5); }
+function boom() { const a = audio(); if (!a) return; const n = a.sampleRate * .4, b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); const s = a.createBufferSource(), g = a.createGain(); g.gain.value = .12; s.buffer = b; s.connect(g).connect(a.destination); s.start(); }
+$("#soundBtn").textContent = "เสียง: " + (soundOn ? "เปิด" : "ปิด");
+$("#soundBtn").onclick = () => { soundOn = !soundOn; LS.set("sound", soundOn); $("#soundBtn").textContent = "เสียง: " + (soundOn ? "เปิด" : "ปิด"); };
+
+/* ===================== drawing logic ===================== */
+// Pick a receiver: never self, never someone already taken, and never leave the last giver with only themself.
+function pickReceiver(giverId, curPairs, list) {
+  const ids = list.map(m => m.id);
+  const taken = new Set(Object.values(curPairs).map(p => p.to));
+  const avail = ids.filter(id => id !== giverId && !taken.has(id));
+  if (!avail.length) return null;
+  const left = ids.filter(id => id !== giverId && !curPairs[id]);
+  if (left.length === 1 && avail.includes(left[0])) return left[0];
+  const r = new Uint32Array(1); crypto.getRandomValues(r);
+  return avail[r[0] % avail.length];
+}
+
+async function commitDraw(giverId) {
+  if (mode === "local") {
+    const cur = LS.get("pairs", {});
+    if (cur[giverId]) return { pair: cur[giverId], already: true };
+    const to = pickReceiver(giverId, cur, members);
+    if (!to) throw new Error("ไม่เหลือผู้รับให้จับแล้ว");
+    cur[giverId] = { to, at: Date.now(), by: "local" };
+    LS.set("pairs", cur); pairs = cur;
+    return { pair: cur[giverId], already: false };
+  }
+  // online: take a short lease so two phones never pick at the same moment
+  const lock = db.doc("lock/draw");
+  const deadline = Date.now() + 20000;
+  let got = false;
+  while (Date.now() < deadline) {
+    const r = await lock.acquire({ holder: tabId, ttlMs: 5000 });
+    if (r.acquired) { got = true; break; }
+    await sleep(500 + Math.random() * 400);
+  }
+  if (!got) throw new Error("มีคนกำลังจับอยู่ ลองใหม่อีกครั้ง");
+  const snap = await db.doc("state/draws").get();
+  const cur = (snap.exists && snap.data() && snap.data().pairs) || {};
+  if (cur[giverId]) return { pair: cur[giverId], already: true };
+  const to = pickReceiver(giverId, cur, members);
+  if (!to) throw new Error("ไม่เหลือผู้รับให้จับแล้ว");
+  cur[giverId] = { to, at: Date.now(), by: myUid || "anon" };
+  await db.doc("state/draws").set({ pairs: cur });
+  pairs = cur;
+  return { pair: cur[giverId], already: false };
+}
+
+function canView(giverId) {
+  const p = pairs[giverId]; if (!p) return false;
+  if (mode === "local" || isAdmin) return true;
+  return (myUid && p.by === myUid) || myGivers().includes(giverId);
+}
+
+/* ===================== render ===================== */
+function renderProgress() {
+  const n = members.length, d = members.filter(m => pairs[m.id]).length;
+  $("#progText").textContent = d + " / " + n;
+  $("#progBar").style.width = (n ? d / n * 100 : 0) + "%";
+}
+function renderMode() {
+  const dot = $("#modeDot"), txt = $("#modeText");
+  dot.className = "dot" + (mode === "online" ? " on" : mode === "local" ? " local" : "");
+  txt.textContent = mode === "online" ? "ออนไลน์ · ทุกเครื่องเห็นผลเดียวกัน"
+    : mode === "local" ? "โหมดเครื่องเดียว · ผลเก็บไว้ในเบราว์เซอร์นี้เท่านั้น"
+    : "กำลังเชื่อมต่อฐานข้อมูลกลาง…";
+  $("#tab-setup").hidden = !isAdmin;
+}
+function renderGrid() {
+  const g = $("#drawGrid"); g.replaceChildren();
+  for (const m of members) {
+    const done = !!pairs[m.id], view = done && canView(m.id);
+    const card = h("button", { class: "card" + (done ? " done" : ""), type: "button", disabled: (done && !view) || mode === "connecting" || null,
+      "aria-label": m.name + (done ? " จับแล้ว" : "") },
+      avatar(m), h("div", { class: "nm", text: m.name }), h("div", { class: "al", text: "พ. " + aliasOf(m) }),
+      done ? h("span", { class: "stamp" + (view ? " view" : ""), text: view ? "ดูผล" : "จับแล้ว" }) : null);
+    card.onclick = () => done ? replay(m.id) : confirmDraw(m.id);
+    g.append(card);
+  }
+}
+function renderBoard() {
+  const l = $("#boardList"); l.replaceChildren();
+  const sorted = [...members].sort((a, b) => (pairs[a.id] ? 1 : 0) - (pairs[b.id] ? 1 : 0));
+  for (const m of sorted) {
+    const p = pairs[m.id];
+    l.append(h("div", { class: "row" }, avatar(m), h("div", { class: "who", text: m.name }),
+      h("span", { class: "pill " + (p ? "ok" : "wait"), text: p ? "จับแล้ว " + new Date(p.at).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) : "รอจับ" })));
+  }
+}
+function renderGifts() {
+  $("#giftChips").replaceChildren(...POSTER_GIFTS.map(g => h("span", { class: "chip", text: g })));
+}
+function renderAll() { renderMode(); renderProgress(); renderGrid(); renderBoard(); if (!$("#view-setup").hidden) renderSetup(); }
+
+/* ===================== tabs ===================== */
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => showView(t.dataset.view));
+function showView(v) {
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.view === v)));
+  for (const k of ["draw", "board", "setup"]) $("#view-" + k).hidden = k !== v;
+  if (v === "setup") { draft = members.map(m => ({ ...m })); renderSetup(); }
+}
+
+/* ===================== confirm + stage ===================== */
+function confirmDraw(giverId) {
+  if (busy) return;
+  const m = byId(giverId); if (!m) return;
+  const box = $("#confirmBox");
+  box.replaceChildren(
+    avatar(m),
+    h("h2", { text: m.name + " ใช่ไหม?" }),
+    h("p", { class: "note", text: "จับได้ครั้งเดียว ผลจะถูกล็อกทันที ถ้าไม่ใช่ตัวคุณ กดยกเลิก" }),
+    h("div", { class: "toolbar" },
+      h("button", { class: "btn ghost", type: "button", text: "ยกเลิก", onclick: () => ($("#confirmModal").hidden = true) }),
+      h("button", { class: "btn", type: "button", text: "จับฉลากเลย!", id: "goDraw", onclick: () => { $("#confirmModal").hidden = true; runDraw(giverId); } })));
+  $("#confirmModal").hidden = false;
+  $("#goDraw").focus();
+}
+$("#confirmModal").addEventListener("click", e => { if (e.target.id === "confirmModal") e.currentTarget.hidden = true; });
+
+function stageShell(giver) {
+  const inner = $("#stageInner");
+  const slot = h("div", { class: "slot" }, h("div", { class: "bulbs" }), avatar(null), h("div", { class: "slot-name", text: "?" }));
+  inner.replaceChildren(
+    h("div", { class: "stage-top" }, h("b", { text: giver.name }), " กำลังจับฉลาก…"),
+    slot,
+    h("div", { id: "stageBottom", class: "reveal" }, h("div", { class: "drum", text: "ลุ้น ลุ้น ลุ้น!" })));
+  $("#stage").hidden = false;
+  return slot;
+}
+function setSlot(slot, m) {
+  slot.querySelector(".ph").replaceWith(avatar(m));
+  slot.querySelector(".slot-name").textContent = m ? m.name : "?";
+  slot.classList.remove("flick"); void slot.offsetWidth; slot.classList.add("flick");
+}
+
+async function runDraw(giverId) {
+  if (busy) return; busy = true;
+  const giver = byId(giverId);
+  const slot = stageShell(giver);
+  audio();
+  // preload photos so the spin doesn't show blanks
+  members.forEach(m => { const s = safeSrc(m.photo); if (s) { const i = new Image(); i.src = s; } });
+  let result;
+  try {
+    result = await commitDraw(giverId);       // result is locked BEFORE the animation starts
+  } catch (e) {
+    $("#stage").hidden = true; busy = false; toast(e.message || "จับไม่สำเร็จ ลองใหม่อีกครั้ง"); return;
+  }
+  rememberMine(giverId);
+  renderAll();
+  await spin(slot, giverId, result.pair.to, result.already ? 18 : 34);
+  reveal(giver, byId(result.pair.to), result.already);
+  busy = false;
+}
+function replay(giverId) {
+  if (busy || !canView(giverId)) return;
+  busy = true;
+  const giver = byId(giverId), slot = stageShell(giver);
+  audio();
+  spin(slot, giverId, pairs[giverId].to, 14).then(() => { reveal(giver, byId(pairs[giverId].to), true); busy = false; });
+}
+
+async function spin(slot, giverId, targetId, frames) {
+  const others = members.filter(m => m.id !== giverId);
+  const target = byId(targetId);
+  if (reduced) { setSlot(slot, target); await sleep(300); return; }
+  let k = Math.floor(Math.random() * others.length);
+  for (let i = 0; i < frames; i++) {
+    const t = i / (frames - 1);
+    let m = others[k++ % others.length];
+    if (i === frames - 1) m = target;
+    else if (i === frames - 2 && m.id === targetId) m = others[k++ % others.length];
+    setSlot(slot, m); tick(i);
+    await sleep(45 + 620 * Math.pow(t, 3));
+  }
+  slot.classList.add("landed");
+}
+
+function reveal(giver, rec, already) {
+  if (!rec) { toast("ไม่พบชื่อผู้รับในรายชื่อ"); $("#stage").hidden = true; return; }
+  const bottom = $("#stageBottom");
+  const ideas = [...GIFTS].sort(() => Math.random() - .5).slice(0, 3);
+  bottom.replaceChildren(
+    h("div", { class: "sub", text: already ? "ผลที่ล็อกไว้ของคุณคือ…" : "เฉลย! ของขวัญของคุณจะไปถึง…" }),
+    h("div", { class: "big" }, h("span", { class: "pp", text: "พ. " }), aliasOf(rec)),
+    h("div", { class: "sub" }, "(", h("b", { text: rec.name }), ")"),
+    h("p", { class: "note", text: "ไอเดียของขวัญ พ. สำหรับ " + rec.name }),
+    h("div", { class: "chips" }, ideas.map(g => h("span", { class: "chip", text: g }))),
+    h("p", { class: "note", text: "ผลนี้ล็อกแล้ว จับใหม่ไม่ได้ · กลับมาแตะชื่อตัวเองเพื่อดูอีกครั้งได้" }),
+    h("button", { class: "btn", type: "button", text: "เก็บเป็นความลับ ปิด", onclick: closeStage }));
+  fanfare(); fireworks(already ? 1600 : 4200);
+  bottom.querySelector(".btn").focus();
+}
+function closeStage() { $("#stage").hidden = true; stopFx(); renderAll(); }
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (!$("#confirmModal").hidden) $("#confirmModal").hidden = true;
+  else if (!$("#pickModal").hidden) $("#pickModal").hidden = true;
+  else if (!$("#stage").hidden && !busy) closeStage();
+});
+
+/* ===================== fireworks ===================== */
+let fxRaf = 0, fxParts = [], fxEnd = 0;
+function fireworks(ms) {
+  if (reduced) return;
+  const cv = $("#fx"); cv.hidden = false;
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const colors = ["#ffcf3f", "#ff6fb5", "#b86cff", "#57e3a0", "#fff7e6", "#6fd3ff"];
+  fxEnd = performance.now() + ms; fxParts = [];
+  let nextBurst = 0;
+  const burst = () => {
+    const x = innerWidth * (.15 + Math.random() * .7), y = innerHeight * (.12 + Math.random() * .35);
+    const c = colors[Math.floor(Math.random() * colors.length)], n = 70;
+    for (let i = 0; i < n; i++) { const a = Math.PI * 2 * i / n, s = 2 + Math.random() * 4.5; fxParts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, c, r: 2.4, conf: false }); }
+    boom();
+  };
+  for (let i = 0; i < 90; i++) fxParts.push({ x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * .5, vx: (Math.random() - .5) * 2, vy: 2 + Math.random() * 3, life: 1.6, c: colors[i % colors.length], r: 5, conf: true, rot: Math.random() * 6 });
+  cancelAnimationFrame(fxRaf);
+  const step = now => {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    if (now < fxEnd && now > nextBurst) { burst(); nextBurst = now + 380 + Math.random() * 380; }
+    fxParts = fxParts.filter(p => p.life > 0);
+    for (const p of fxParts) {
+      p.x += p.vx; p.y += p.vy;
+      if (p.conf) { p.vy += .02; p.rot += .1; p.life -= .004; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c; ctx.globalAlpha = Math.min(1, p.life); ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); ctx.restore(); }
+      else { p.vy += .06; p.vx *= .985; p.life -= .014; ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+    if (now < fxEnd || fxParts.length) fxRaf = requestAnimationFrame(step); else stopFx();
+  };
+  fxRaf = requestAnimationFrame(step);
+}
+function stopFx() { cancelAnimationFrame(fxRaf); fxParts = []; $("#fx").hidden = true; }
+
+/* ===================== settings ===================== */
+let pickFor = null;
+function renderSetup() {
+  if (!draft) draft = members.map(m => ({ ...m }));
+  const used = new Map(draft.filter(m => m.photo).map(m => [m.photo, m.name]));
+  const missing = draft.filter(m => !safeSrc(m.photo)).length;
+  const pool = allPool();
+  const unusedPhotos = pool.filter(p => !used.has(p)).length;
+  const drawn = Object.keys(pairs).length;
+  const warn = $("#setupWarn"); warn.replaceChildren();
+  warn.append(h("b", { text: `รายชื่อ ${draft.length} คน · ภาพในคลัง ${pool.length} ภาพ` }), document.createElement("br"),
+    missing ? `ยังไม่ได้จับคู่ภาพ ${missing} คน (ภาพที่ยังว่าง ${unusedPhotos} ภาพ) · คนที่ไม่มีภาพจะแสดงเป็นป้าย พ. แทน ไม่สุ่มภาพคนอื่นมาใส่` : "ทุกคนมีภาพแล้ว",
+    drawn ? h("div", { text: `เริ่มจับไปแล้ว ${drawn} คน จึงเพิ่มหรือลบคนไม่ได้ แก้ชื่อ ฉายา และภาพได้` }) : null,
+    !configSaved && mode === "online" ? h("div", { text: "ยังไม่ได้บันทึกรายชื่อลงฐานข้อมูลกลาง กดบันทึกก่อนเริ่มงาน" }) : null);
+  $("#addMember").disabled = drawn > 0;
+  const list = $("#memberList"); list.replaceChildren();
+  draft.forEach((m, i) => {
+    const phBtn = h("button", { class: "ph", type: "button", "aria-label": "เลือกภาพของ " + m.name });
+    phBtn.append(...avatar(m).childNodes);
+    phBtn.onclick = () => openPicker(i);
+    const nameIn = h("input", { type: "text", id: "nm-" + m.id, value: m.name, maxlength: "30" });
+    nameIn.oninput = () => (draft[i].name = nameIn.value);
+    const aliasIn = h("input", { type: "text", id: "al-" + m.id, value: m.alias || "", maxlength: "40", placeholder: "พระ" + base(m.name) });
+    aliasIn.oninput = () => (draft[i].alias = aliasIn.value);
+    const del = h("button", { class: "btn ghost small", type: "button", text: "ลบ", disabled: drawn > 0 || null });
+    del.onclick = () => { draft.splice(i, 1); renderSetup(); };
+    list.append(h("div", { class: "mrow" + (safeSrc(m.photo) ? "" : " nophoto") }, phBtn,
+      h("label", { class: "f" }, "ชื่อ", nameIn),
+      h("label", { class: "f alias-f" }, "ฉายา พ. ตอนเฉลย", aliasIn), del));
+  });
+}
+function allPool() { return [...BUNDLED_PHOTOS, ...uploadedPool.filter(safeSrc)]; }
+$("#addMember").onclick = () => {
+  if (Object.keys(pairs).length) return;
+  let n = draft.length + 1, id;
+  do { id = "m" + String(n++).padStart(2, "0"); } while (draft.some(m => m.id === id));
+  draft.push({ id, name: "พี่ใหม่", alias: ALIAS_PREFIX[draft.length % ALIAS_PREFIX.length] + "ใหม่", photo: "" });
+  renderSetup();
+  const last = document.getElementById("nm-" + id); if (last) { last.focus(); last.select(); }
+};
+$("#saveMembers").onclick = async () => {
+  const clean = draft.map(m => ({ id: m.id, name: (m.name || "").trim(), alias: (m.alias || "").trim(), photo: safeSrc(m.photo) }));
+  if (clean.some(m => !m.name)) return toast("ทุกคนต้องมีชื่อ");
+  if (new Set(clean.map(m => m.name)).size !== clean.length) return toast("มีชื่อซ้ำกัน แก้ให้ไม่ซ้ำก่อนบันทึก");
+  if (clean.length < 2) return toast("ต้องมีอย่างน้อย 2 คน");
+  const ids = new Set(clean.map(m => m.id));
+  if (Object.entries(pairs).some(([g, p]) => !ids.has(g) || !ids.has(p.to))) return toast("ลบคนที่จับแล้วหรือถูกจับแล้วไม่ได้");
+  try {
+    if (mode === "online") await db.doc("config/members").set({ list: clean, pool: uploadedPool, updatedAt: Date.now() });
+    else LS.set("members", { list: clean, pool: uploadedPool });
+    members = clean; configSaved = true; draft = clean.map(m => ({ ...m }));
+    renderAll(); toast("บันทึกแล้ว");
+  } catch (e) { toast("บันทึกไม่สำเร็จ: " + (e.code || e.message || "ลองใหม่")); }
+};
+function openPicker(i) {
+  pickFor = i;
+  const m = draft[i];
+  $("#pickTitle").textContent = "เลือกภาพของ " + m.name;
+  const used = new Map(draft.filter((x, j) => x.photo && j !== i).map(x => [x.photo, x.name]));
+  const pool = $("#pool"); pool.replaceChildren();
+  for (const src of allPool()) {
+    const b = h("button", { type: "button", class: src === m.photo ? "sel" : "", "aria-label": "ภาพ " + src },
+      h("img", { src, alt: "", loading: "lazy" }), used.has(src) ? h("span", { class: "used", text: "ใช้กับ " + used.get(src) }) : null);
+    b.onclick = () => {
+      // one photo belongs to one person: move it if it was on someone else
+      draft.forEach((x, j) => { if (j !== i && x.photo === src) x.photo = ""; });
+      draft[i].photo = src; $("#pickModal").hidden = true; renderSetup();
+    };
+    pool.append(b);
+  }
+  $("#uploadLabel").hidden = !assets;
+  $("#uploadNote").textContent = assets ? "" : "อัปโหลดภาพเพิ่มได้เมื่อเปิดผ่านลิงก์ออนไลน์ในฐานะผู้จัดงาน";
+  $("#pickModal").hidden = false;
+}
+$("#pickClose").onclick = () => ($("#pickModal").hidden = true);
+$("#pickNone").onclick = () => { if (pickFor != null) draft[pickFor].photo = ""; $("#pickModal").hidden = true; renderSetup(); };
+$("#pickModal").addEventListener("click", e => { if (e.target.id === "pickModal") e.currentTarget.hidden = true; });
+$("#uploadInput").onchange = async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = "";
+  if (!f || pickFor == null || !assets) return;
+  try {
+    const url = (await assets.upload(await shrink(f))).url;
+    uploadedPool.push(url);
+    draft.forEach((x, j) => { if (j !== pickFor && x.photo === url) x.photo = ""; });
+    draft[pickFor].photo = url;
+    $("#pickModal").hidden = true; renderSetup(); toast("อัปโหลดแล้ว อย่าลืมกดบันทึก");
+  } catch (err) { toast("อัปโหลดไม่สำเร็จ: " + (err.code || err.message || "")); }
+};
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(1, 640 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob(b => b ? res(b) : rej(new Error("แปลงภาพไม่ได้")), "image/jpeg", .85);
+    };
+    img.onerror = () => rej(new Error("ไฟล์ภาพเสีย"));
+    img.src = url;
+  });
+}
+$("#resetBtn").onclick = async () => {
+  if ($("#resetWord").value.trim() !== "รีเซ็ต") return toast("พิมพ์คำว่า รีเซ็ต ก่อน");
+  try {
+    if (mode === "online") await db.doc("state/draws").set({ pairs: {} });
+    else LS.set("pairs", {});
+    pairs = {}; LS.set("mine", []); $("#resetWord").value = ""; renderAll(); toast("ล้างผลทั้งหมดแล้ว");
+  } catch (e) { toast("ล้างไม่สำเร็จ: " + (e.code || e.message || "")); }
+};
+
+/* ===================== boot ===================== */
+function goLocal() {
+  mode = "local"; isAdmin = true;
+  const saved = LS.get("members", null);
+  if (saved && Array.isArray(saved.list) && saved.list.length) { members = saved.list; uploadedPool = saved.pool || []; configSaved = true; }
+  pairs = LS.get("pairs", {});
+  renderAll();
+}
+async function goOnline() {
+  mode = "online";
+  try { isAdmin = !!(await user?.canEdit()); } catch { isAdmin = false; }
+  try { myUid = (await user?.id()) || ""; } catch { myUid = ""; }
+  try { assets = isAdmin ? await window.claude.use("assets") : null; } catch { assets = null; }
+  renderAll();
+  let heard = false;
+  const slow = setTimeout(() => { if (!heard) { $("#modeText").textContent = "ยังเชื่อมฐานข้อมูลกลางไม่ได้ ตรวจอินเทอร์เน็ตแล้วรอสักครู่"; } }, 10000);
+  db.doc("config/members").onSnapshot(s => {
+    const d = s.exists && s.data();
+    if (d && Array.isArray(d.list) && d.list.length) { members = d.list; uploadedPool = Array.isArray(d.pool) ? d.pool : []; configSaved = true; }
+    renderAll();
+  }, e => toast("อ่านรายชื่อไม่ได้: " + (e.code || "")));
+  db.doc("state/draws").onSnapshot(s => {
+    if (!s.fromCache) { heard = true; clearTimeout(slow); renderMode(); }
+    const d = s.exists && s.data();
+    pairs = (d && d.pairs) || {};
+    renderAll();
+  }, e => { clearTimeout(slow); $("#modeText").textContent = "ฐานข้อมูลกลางขัดข้อง (" + (e.code || "error") + ")"; });
+}
+
+renderGifts(); renderAll();
+if (!window.claude || typeof window.claude.use !== "function") goLocal();
+else Promise.all([window.claude.use("db"), window.claude.use("user")]).then(([d, u]) => {
+  db = d; user = u;
+  if (db) goOnline(); else goLocal();
+}).catch(goLocal);
+})();
+</script>
