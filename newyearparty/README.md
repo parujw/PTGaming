@@ -82,5 +82,5 @@ The draw moves through five phases, controlled from `/admin` → จับฉล
 ```bash
 npm test                                   # derangement / matching-check unit tests
 # Full flow against a running server on the emulator (it changes data, never run it against the real project):
-E2E_BASE_URL=http://localhost:3100 E2E_ADMIN_PASSWORD=... npm test
+E2E_BASE_URL=http://localhost:3100 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 GCLOUD_PROJECT=demo-pgoat npm test
 ```
