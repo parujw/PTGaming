@@ -36,7 +36,7 @@ App Hosting requires the **Blaze** plan (pay as you go). For a 17-person event t
    ```bash
    cd newyearparty
    npx firebase login
-   npx firebase use --add                      # pick the project; this updates .firebaserc
+   npx firebase use default                    # project newyearparty2026-323e8 (set in .firebaserc)
    npx firebase deploy --only firestore:rules  # deploy the deny-all rules
    npx firebase apphosting:secrets:set pgoat-admin-password   # type the admin password
    npx firebase apphosting:secrets:set pgoat-session-secret   # type a random 32+ character string
